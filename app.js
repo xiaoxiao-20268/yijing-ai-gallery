@@ -56,44 +56,35 @@
   /* ---------- 用户 ---------- */
   function renderUser() {
     var s = state.session;
-    var chip = $('#userChip'), signBtn = $('#signInBtn'), footSign = $('#footSignIn');
+    var chip = $('#userChip'), signBtn = $('#signInBtn');
     if (s && s.name) {
-      chip.hidden = false; signBtn.style.display = 'none';
-      footSign.textContent = '已登录：' + s.name;
+      chip.hidden = false; if (signBtn) signBtn.style.display = 'none';
       $('#navName').textContent = s.name;
-      $('#navAvatar').hidden = true;
       $('#editProfileBtn').textContent = '编辑资料';
     } else {
-      chip.hidden = true; signBtn.style.display = ''; footSign.textContent = '登录';
+      chip.hidden = true; if (signBtn) signBtn.style.display = '';
     }
   }
 
   /* ---------- 作品 ---------- */
   function renderStats() {
     var w = state.works;
-    var likes = w.reduce(function (a, b) { return a + (Number(b.likes) || 0); }, 0);
-    var voices = {}; w.forEach(function (x) { if (x.owner_name) voices[x.owner_name] = 1; });
-    $('#statWorks').textContent = w.length;
-    $('#statWorks2').textContent = w.length;
-    $('#statArtists').textContent = Object.keys(voices).length;
-    $('#statLikes').textContent = likes;
+    $('#statWorks').textContent = String(w.length).padStart(2, '0');
     $('#cntAll').textContent = w.length;
     $('#cntImage').textContent = w.filter(function (x) { return x.category === 'image'; }).length;
     $('#cntText').textContent = w.filter(function (x) { return x.category === 'text'; }).length;
     $('#cntVideo').textContent = w.filter(function (x) { return x.category === 'video'; }).length;
   }
 
-  function coverMarkup(w) {
+  var GC_THEMES = ['nebula', 'dune', 'orbit', 'grid', 'wave', 'aurora'];
+  function coverMarkup(w, detailMode) {
     if (w.cover_data && /^data:image/.test(w.cover_data)) {
-      return '<img src="' + esc(w.cover_data) + '" alt="' + esc(w.title) + '" />';
-    }
-    if (w.category === 'text') {
-      return '<div class="cover cover-' + (w.cover_data === 'theme:ink2' ? 'ink2' : 'ink') + '"><em>' + esc((w.description || '').slice(0, 150)) + '</em><span>文字作品</span></div>';
+      return '<img src="' + esc(w.cover_data) + '" alt="' + esc(w.title) + '" loading="lazy" />';
     }
     var theme = (w.cover_data || 'theme:nebula').replace('theme:', '');
-    var safe = ['nebula', 'dune', 'orbit', 'grid', 'wave', 'aurora'].indexOf(theme) >= 0 ? theme : 'nebula';
+    var safe = GC_THEMES.indexOf(theme) >= 0 ? theme : 'nebula';
     var label = String(w.tags || '生成艺术').split(',')[0].trim().toUpperCase().slice(0, 22);
-    return '<div class="cover cover-' + safe + '"><span>' + esc(label) + '</span></div>';
+    return '<div class="gen-cover gc-' + safe + (detailMode ? ' detail-cover' : '') + '"><span>' + esc(label) + '</span></div>';
   }
 
   function filteredWorks() {
@@ -108,28 +99,74 @@
     var grid = $('#worksGrid');
     var arr = filteredWorks();
     $('#emptyState').hidden = arr.length > 0;
-    grid.innerHTML = arr.map(function (w) {
-      var badge = w.category === 'image' ? '图片' : w.category === 'video' ? '视频' : '文字';
-      var media;
-      if (w.category === 'text') {
-        media = '<div class="card-textbody"><div class="qmark">“</div><p>' + esc((w.description || '').slice(0, 170)) + '</p></div>';
-      } else {
-        media = '<div class="card-media">' + coverMarkup(w) +
-          '<div class="card-badge ' + w.category + '">' + badge + '</div>' +
-          (w.category === 'video' ? '<div class="card-play">▶</div>' : '') + '</div>';
-      }
+    grid.innerHTML = arr.map(function (w, i) {
+      var num = String(i + 1).padStart(2, '0');
+      var author = (w.owner_name || '艺境策展').toUpperCase();
       var tags = String(w.tags || '').split(',').map(function (t) { return t.trim(); }).filter(Boolean).slice(0, 3);
-      return '<article class="card" data-id="' + w.id + '">' + media +
-        '<div class="card-body"><h3 class="card-title">' + esc(w.title) + '</h3>' +
-        '<div class="card-meta"><span class="author"><span class="dot"></span>' + esc(w.owner_name || '艺境') + '</span>' +
-        '<span class="likes">♥ ' + (w.likes || 0) + '</span></div>' +
-        (tags.length ? '<div class="card-tags">' + tags.map(function (t) { return '<span class="tag">' + esc(t) + '</span>'; }).join('') + '</div>' : '') +
+      var desc = (w.description || '').slice(0, 90);
+
+      if (w.category === 'text') {
+        var q = (w.description || w.title).slice(0, 120);
+        return '<article class="work" data-id="' + w.id + '">' +
+          '<div class="work-textcard"><span class="work-num">' + num + '</span>' +
+          '<p class="q">' + esc(q) + (q.length >= 120 ? '…' : '') + '</p>' +
+          '<div class="work-meta mono">' + esc(author) + ' — 文字作品</div></div>' +
+          '<div class="work-info"><h3>' + esc(w.title) + '</h3>' +
+          '<div class="work-meta mono">' + esc(author) + ' · ♥ ' + (w.likes || 0) + '</div>' +
+          (tags.length ? '<div class="work-tags mono">' + tags.map(function (t) { return '#' + esc(t); }).join('  ') + '</div>' : '') +
+          '</div></article>';
+      }
+
+      var media = '<div class="work-media"><span class="work-num">' + num +
+        (w.category === 'video' ? ' / ▶' : '') + '</span>' +
+        coverMarkup(w) +
+        (w.category === 'video' && w.cover_data && /^data:image/.test(w.cover_data) ? '<span class="play-mark">▶</span>' : '') +
+        '</div>';
+      return '<article class="work' + (w.category === 'video' ? ' play' : '') + '" data-id="' + w.id + '">' + media +
+        '<div class="work-info"><h3>' + esc(w.title) + '</h3>' +
+        '<div class="work-meta mono">' + esc(author) + ' · ' +
+        (w.category === 'video' ? '影像' : '图像') + ' · ♥ ' + (w.likes || 0) + '</div>' +
+        (desc ? '<p class="work-desc">' + esc(desc) + (desc.length >= 90 ? '…' : '') + '</p>' : '') +
+        (tags.length ? '<div class="work-tags mono">' + tags.map(function (t) { return '#' + esc(t); }).join('  ') + '</div>' : '') +
         '</div></article>';
     }).join('');
-    $$('.card', grid).forEach(function (card) {
+    $$('.work', grid).forEach(function (card) {
       card.addEventListener('click', function () {
         var w = state.works.filter(function (x) { return x.id === Number(card.dataset.id); })[0];
         if (w) openDetail(w);
+      });
+    });
+    renderArchive();
+  }
+
+  /* ---------- 档案 ---------- */
+  function renderArchive() {
+    var list = $('#archiveList');
+    if (!list) return;
+    var texts = state.works.filter(function (w) { return w.category === 'text'; });
+    if (!texts.length) {
+      list.innerHTML = '<p class="mono" style="padding:18px 0;opacity:.6">// 暂无文字档案 — 发布文字作品后会出现在这里</p>';
+      return;
+    }
+    list.innerHTML = texts.map(function (w, i) {
+      return '<div class="arch-item" data-id="' + w.id + '">' +
+        '<button class="arch-head" type="button">' +
+        '<span class="arch-num">' + String(i + 1).padStart(2, '0') + '</span>' +
+        '<span class="arch-title">' + esc(w.title) + '</span>' +
+        '<span class="arch-year">' + (fmtDate(w.created_at) || '—') + '</span>' +
+        '<span class="arch-toggle">+</span></button>' +
+        '<div class="arch-body"><div class="arch-body-inner">' + esc(w.description || '') + '</div></div></div>';
+    }).join('');
+    $$('.arch-item', list).forEach(function (item) {
+      var head = $('.arch-head', item);
+      var body = $('.arch-body', item);
+      var tg = $('.arch-toggle', item);
+      head.addEventListener('click', function () {
+        var open = item.classList.toggle('open');
+        tg.textContent = open ? '−' : '+';
+        body.style.maxHeight = open ? (body.scrollHeight + 'px') : '0';
+        var w = state.works.filter(function (x) { return x.id === Number(item.dataset.id); })[0];
+        if (w) state.currentWork = w;
       });
     });
   }
@@ -139,26 +176,28 @@
     state.currentWork = w;
     var media = $('#detailMedia');
     if (w.category === 'text') {
-      media.innerHTML = '<div style="padding:clamp(40px,6vw,90px);display:flex;flex-direction:column;justify-content:center;min-height:400px">' +
-        '<div style="font-family:var(--serif);font-size:70px;color:var(--accent);line-height:.5">“</div>' +
-        '<div style="font-family:var(--serif);font-style:normal;font-size:clamp(20px,2.4vw,32px);line-height:1.7">' + esc(w.description || '') + '</div></div>';
+      media.innerHTML = '<div style="align-self:stretch;display:flex;flex-direction:column;justify-content:center;padding:clamp(30px,4.5vw,64px);color:var(--bg)">' +
+        '<div style="font-family:var(--display);font-size:58px;line-height:.5;color:var(--accent);margin-bottom:22px">“</div>' +
+        '<div style="font-size:clamp(17px,2vw,26px);line-height:1.75;white-space:pre-wrap">' + esc(w.description || '') + '</div></div>';
     } else if (w.cover_data && /^data:image/.test(w.cover_data)) {
       media.innerHTML = '<img src="' + esc(w.cover_data) + '" alt="' + esc(w.title) + '" />';
       if (w.category === 'video' && w.videoData) {
         var vb = document.createElement('button');
         vb.className = 'btn btn-solid'; vb.textContent = '▶ 播放视频'; vb.style.margin = '16px';
+        vb.style.fontWeight = '700'; vb.style.border = 'var(--line)'; vb.style.padding = '10px 18px';
+        vb.style.color = 'var(--ink)'; vb.style.background = 'var(--accent)'; vb.style.cursor = 'pointer';
         vb.addEventListener('click', function () {
           $('#detailMedia').innerHTML = '<video src="' + esc(w.videoData) + '" controls autoplay playsinline></video>';
         });
         media.appendChild(vb);
       }
     } else {
-      media.innerHTML = coverMarkup(w).replace('class="cover ', 'class="detail-cover cover ');
+      media.innerHTML = coverMarkup(w, true).replace('class="gen-cover ', 'class="detail-cover gen-cover ');
     }
-    var catLabel = w.category === 'image' ? '图片' : w.category === 'video' ? '视频' : '文字';
-    $('#detailCat').textContent = catLabel;
+    var catLabel = w.category === 'image' ? '图像' : w.category === 'video' ? '影像' : '文字';
+    $('#detailCat').textContent = (catLabel || '图像').toUpperCase();
     $('#detailTitle').textContent = w.title;
-    $('#detailAuthor').textContent = w.owner_name || '艺境策展';
+    $('#detailMeta').textContent = '作者 ' + (w.owner_name || '艺境策展') + ' · ' + (catLabel || '图像') + ' · ' + (w.likes || 0) + ' 次赞赏';
     $('#detailDesc').textContent = w.description || '暂无描述。';
     var tags = String(w.tags || '').split(',').map(function (t) { return t.trim(); }).filter(Boolean);
     $('#detailTags').innerHTML = tags.map(function (t) { return '<span class="tag">' + esc(t) + '</span>'; }).join('');
@@ -304,7 +343,7 @@
           coverData = await fileToDataUrl(file, 1200, 0.75);
         }
       } else {
-        coverData = 'theme:' + (Math.random() > 0.5 ? 'ink' : 'ink2');
+        coverData = 'theme:' + GC_THEMES[Math.floor(Math.random() * GC_THEMES.length)];
       }
       var w = {
         id: Date.now(), title: title,
@@ -317,7 +356,7 @@
       state.works.unshift(w); saveWorks();
       closeModal('#publishModal'); renderWorks(); renderStats();
       toast('你的作品已在艺境发布。');
-      setTimeout(function () { $('#gallery').scrollIntoView({ behavior: 'smooth' }); }, 300);
+      setTimeout(function () { $('#works').scrollIntoView({ behavior: 'smooth' }); }, 300);
     } catch (err) {
       toast('发布失败：' + (err && err.message ? err.message : '未知错误'), true);
     } finally { btn.disabled = false; btn.innerHTML = orig; }
@@ -393,9 +432,7 @@
 
   /* ---------- 交互 ---------- */
   $('#signInBtn').addEventListener('click', function () { openModal('#authModal'); });
-  $('#footSignIn').addEventListener('click', function (e) { e.preventDefault(); openModal('#authModal'); });
   $('#publishBtn').addEventListener('click', openPublish);
-  $('#heroPublish').addEventListener('click', openPublish);
   $('#editProfileBtn').addEventListener('click', openProfile);
   $$('[data-open-publish]').forEach(function (b) { b.addEventListener('click', function (e) { e.preventDefault(); openPublish(); }); });
   $('#filters').addEventListener('click', function (e) {
@@ -407,18 +444,38 @@
 
   var nav = $('#nav');
   window.addEventListener('scroll', function () { nav.classList.toggle('scrolled', window.scrollY > 30); }, { passive: true });
+
+  /* 轻视差（尊重 reduced-motion） */
+  var reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (!reducedMotion) {
+    var heroTitle = $('.hero-title');
+    var parallaxTick = false;
+    window.addEventListener('scroll', function () {
+      if (parallaxTick) return;
+      parallaxTick = true;
+      requestAnimationFrame(function () {
+        parallaxTick = false;
+        var y = window.scrollY;
+        if (y < 1000 && heroTitle) heroTitle.style.transform = 'translateY(' + Math.min(y * 0.08, 60) + 'px)';
+      });
+    }, { passive: true });
+  }
+
   var io = new IntersectionObserver(function (entries) {
     entries.forEach(function (en) { if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); } });
   }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
   $$('.reveal').forEach(function (el) { io.observe(el); });
   var navIo = new IntersectionObserver(function (entries) {
     entries.forEach(function (en) {
-      if (en.isIntersecting) $$('.nav-links a').forEach(function (a) { a.classList.toggle('active', a.dataset.nav === en.target.id); });
+      if (en.isIntersecting) $$('.nav-links a').forEach(function (a) {
+        a.classList.toggle('active', (a.getAttribute('href') || '') === '#' + en.target.id);
+      });
     });
-  }, { threshold: 0.35 });
-  ['gallery', 'about', 'studio'].forEach(function (id) { var el = document.getElementById(id); if (el) navIo.observe(el); });
+  }, { threshold: 0.3 });
+  ['works', 'about', 'archive', 'contact'].forEach(function (id) { var el = document.getElementById(id); if (el) navIo.observe(el); });
 
   /* ---------- 启动 ---------- */
   renderUser(); renderProfile(); renderStats(); renderWorks();
-  setTimeout(function () { $('#loader').classList.add('done'); }, 400);
+  var loader = $('#loader');
+  if (loader) loader.classList.add('done');
 })();
