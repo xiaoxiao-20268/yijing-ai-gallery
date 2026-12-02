@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>艺境 — AI 艺术画廊</title>
+<meta name="description" content="艺境 — 一个精心策划的 AI 艺术画廊。探索、发布并收藏由想象而生的作品。" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%230d0d0f'/%3E%3Ctext x='32' y='46' font-size='42' font-family='serif' font-weight='bold' text-anchor='middle' fill='%23d7ff47'%3E%E8%89%BA%3C/text%3E%3C/svg%3E" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=Noto+Serif+SC:wght@400;500;600;700&family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+<!-- ============ 加载页 ============ -->
+<div id="loader" class="loader">
+  <div class="loader-inner">
+    <div class="loader-mark">艺<span>·</span></div>
+    <div class="loader-line"><i></i></div>
+    <div class="loader-label">正在布置画廊</div>
+  </div>
+</div>
+
+<!-- ============ 提示条 ============ -->
+<div id="toast" class="toast" aria-live="polite"></div>
+
+<!-- ============ 导航 ============ -->
+<header class="nav" id="nav">
+  <a class="brand" href="#top" aria-label="艺境首页">
+    <span class="brand-mark">艺<span>·</span></span>
+    <span class="brand-name">艺境</span>
+  </a>
+  <nav class="nav-links">
+    <a href="#gallery" data-nav="gallery">探索</a>
+    <a href="#about" data-nav="about">理念</a>
+    <a href="#studio" data-nav="studio">创作者</a>
+  </nav>
+  <div class="nav-actions">
+    <button class="btn btn-ghost" id="publishBtn">+ 发布</button>
+    <div class="userChip" id="userChip" hidden>
+      <img id="navAvatar" alt="" />
+      <span id="navName"></span>
+      <button id="signOutBtn" title="退出登录">↗</button>
+    </div>
+    <button class="btn btn-solid" id="signInBtn">登录</button>
+  </div>
+</header>
+
+<!-- ============ 首屏 ============ -->
+<section class="hero" id="top">
+  <div class="hero-grid" aria-hidden="true"></div>
+  <div class="hero-glow" aria-hidden="true"></div>
+  <div class="hero-inner">
+    <div class="hero-eyebrow reveal">
+      <span class="eyebrow-line"></span>
+      <span>独立 AI 艺术画廊</span>
+      <span class="eyebrow-line"></span>
+    </div>
+    <h1 class="hero-title reveal">
+      <span class="line">艺术，被重新想象</span>
+      <span class="line"><em>由机器之手。</em></span>
+      <span class="line">由你来 <span class="hl">策展。</span></span>
+    </h1>
+    <p class="hero-sub reveal">一处静谧的空间，收藏非凡之作。探索生成艺术，发布你的作品，成为这场新创作时代的一部分——人类意图与人工想象在此相遇。</p>
+    <div class="hero-cta reveal">
+      <a href="#gallery" class="btn btn-solid btn-lg">进入画廊 <span class="arrow">↘</span></a>
+      <button class="btn btn-ghost btn-lg" id="heroPublish">发布作品 <span class="arrow">→</span></button>
+    </div>
+  </div>
+  <div class="hero-foot reveal">
+    <div class="scroll-hint"><span class="scroll-dot"></span> 向下探索</div>
+    <div class="hero-meta"><span id="statWorks">—</span> 件作品 · <span id="statArtists">—</span> 位创作者</div>
+  </div>
+</section>
+
+<!-- ============ 跑马灯 ============ -->
+<div class="marquee" aria-hidden="true">
+  <div class="marquee-track">
+    <span>生成艺术 <b>✳</b> 人机共创 <b>✳</b> 精选藏品 <b>✳</b> 新艺境 <b>✳</b></span>
+    <span>生成艺术 <b>✳</b> 人机共创 <b>✳</b> 精选藏品 <b>✳</b> 新艺境 <b>✳</b></span>
+  </div>
+</div>
+
+<!-- ============ 画廊 ============ -->
+<section class="gallery section" id="gallery">
+  <div class="section-head reveal">
+    <div>
+      <div class="kicker"><span class="num">01</span> — 精选藏品</div>
+      <h2 class="section-title">精选<em>作品</em></h2>
+    </div>
+    <p class="section-desc">一场不断生长的影像、文字与动态之选——每一件，都是人类构想与机器之手合作的结晶。</p>
+  </div>
+
+  <div class="filters reveal" id="filters">
+    <button class="filter active" data-cat="all">全部作品 <sup id="cntAll">0</sup></button>
+    <button class="filter" data-cat="image">图片 <sup id="cntImage">0</sup></button>
+    <button class="filter" data-cat="text">文字 <sup id="cntText">0</sup></button>
+    <button class="filter" data-cat="video">视频 <sup id="cntVideo">0</sup></button>
+    <div class="filter-spacer"></div>
+    <div class="sort-wrap">
+      <span>排序</span>
+      <select id="sortSel">
+        <option value="new">最新发布</option>
+        <option value="likes">最多点赞</option>
+        <option value="title">标题排序</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="works-grid" id="worksGrid">
+    <!-- 作品卡片由脚本生成 -->
+  </div>
+  <div class="empty-state" id="emptyState" hidden>
+    <div class="empty-mark">艺·</div>
+    <h3>这里还没有作品</h3>
+    <p>成为第一个在此分类发布作品的人。</p>
+    <button class="btn btn-solid" data-open-publish>发布作品</button>
+  </div>
+</section>
+
+<!-- ============ 理念 ============ -->
+<section class="about section" id="about">
+  <div class="about-inner">
+    <div class="about-quote reveal">
+      <div class="quote-mark">“</div>
+      <blockquote>机器不会做梦。<br/>它只是<em>重组</em>我们的梦——<br/>并以更陌生的模样交还。</blockquote>
+      <div class="quote-by">—— 艺境宣言 · 第一则</div>
+    </div>
+    <div class="about-body reveal">
+      <div class="kicker"><span class="num">02</span> — 为何艺境</div>
+      <h2 class="section-title">给<em>新</em>美学一个家。</h2>
+      <p>我们相信，AI 生成的作品值得与任何人类创作同等的敬意。不是因为机器造就了它——而是因为人类选择了它。</p>
+      <p>艺境正是为这一信念而生的极简画廊：一处收藏、发布，并思考当工具本身也能想象时，创造力意味着什么的地方。</p>
+      <div class="about-stats">
+        <div><strong id="statWorks2">—</strong><span>已发布作品</span></div>
+        <div><strong id="statLikes">—</strong><span>收到的赞赏</span></div>
+        <div><strong>∞</strong><span>无限可能</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 创作者 ============ -->
+<section class="studio section" id="studio">
+  <div class="section-head reveal">
+    <div>
+      <div class="kicker"><span class="num">03</span> — 创作者</div>
+      <h2 class="section-title">你的<em>主页</em></h2>
+    </div>
+    <p class="section-desc">提示词背后的人。登录，塑造你的公开身份，开始发布。</p>
+  </div>
+  <div class="profile-card reveal" id="profileCard">
+    <div class="profile-left">
+      <div class="avatar-wrap" id="avatarWrap">
+        <div class="avatar-ph" id="avatarPh">艺</div>
+        <img id="profileAvatar" alt="" hidden />
+      </div>
+      <button class="avatar-edit" id="avatarEdit" title="更换头像" hidden>✎</button>
+    </div>
+    <div class="profile-info">
+      <div class="profile-name" id="profileName">匿名策展人</div>
+      <div class="profile-headline" id="profileHeadline">登录，在艺境占有一席之地。</div>
+      <div class="profile-bio" id="profileBio">你的故事、你的主张、你的收藏——都在这里。</div>
+      <div class="profile-meta" id="profileMeta">
+        <span id="profileLocation">— 所在地</span>
+        <span id="profileWebsite">— 网站</span>
+      </div>
+    </div>
+    <div class="profile-actions">
+      <button class="btn btn-ghost" id="editProfileBtn">编辑资料</button>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 页脚 ============ -->
+<footer class="footer">
+  <div class="footer-top">
+    <div class="footer-brand">
+      <div class="brand-mark big">艺<span>·</span></div>
+      <p>为人工想象而设的<br/>精选画廊。</p>
+    </div>
+    <div class="footer-links">
+      <div><h4>探索</h4><a href="#gallery">全部作品</a><a href="#gallery">图片</a><a href="#gallery">文字</a><a href="#gallery">视频</a></div>
+      <div><h4>艺境</h4><a href="#about">理念</a><a href="#studio">创作者</a><a href="#" data-open-publish>发布</a></div>
+      <div><h4>连接</h4><a href="#" id="footSignIn">登录</a><a href="#top">返回顶部 ↑</a></div>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <span>© 2026 艺境 · 所有作品归其创作者所有。</span>
+    <span>为下一个艺术时代而设计。</span>
+  </div>
+</footer>
+
+<!-- ============ 作品详情 ============ -->
+<div class="modal" id="detailModal" aria-hidden="true">
+  <div class="modal-backdrop" data-close></div>
+  <div class="detail-panel" role="dialog" aria-modal="true">
+    <button class="modal-close" data-close aria-label="关闭">✕</button>
+    <div class="detail-media" id="detailMedia"></div>
+    <div class="detail-side">
+      <div class="detail-cat" id="detailCat">图片</div>
+      <h2 class="detail-title" id="detailTitle"></h2>
+      <div class="detail-author"><span class="dot"></span><span id="detailAuthor"></span></div>
+      <div class="detail-desc" id="detailDesc"></div>
+      <div class="detail-tags" id="detailTags"></div>
+      <div class="detail-foot">
+        <div class="detail-date" id="detailDate"></div>
+        <button class="like-btn" id="likeBtn"><span>♥</span> <span id="likeCount">0</span></button>
+      </div>
+      <button class="btn btn-ghost detail-delete" id="deleteBtn" hidden>删除这件作品</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 发布 ============ -->
+<div class="modal" id="publishModal" aria-hidden="true">
+  <div class="modal-backdrop" data-close></div>
+  <div class="form-panel" role="dialog" aria-modal="true">
+    <button class="modal-close" data-close aria-label="关闭">✕</button>
+    <div class="form-head">
+      <div class="kicker"><span class="num">+</span> — 新投稿</div>
+      <h2>发布<em>作品</em></h2>
+      <p>每件作品都始于一个意图。把你的意图分享给艺境。</p>
+    </div>
+    <form id="publishForm">
+      <div class="field">
+        <label>标题 <span>*</span></label>
+        <input type="text" id="pubTitle" required maxlength="80" placeholder="给你的作品起个名字" />
+      </div>
+      <div class="field">
+        <label>类别 <span>*</span></label>
+        <div class="cat-picker" id="catPicker">
+          <button type="button" class="cat-opt active" data-cat="image">◧ 图片</button>
+          <button type="button" class="cat-opt" data-cat="text">≡ 文字</button>
+          <button type="button" class="cat-opt" data-cat="video">▷ 视频</button>
+        </div>
+      </div>
+      <div class="field" id="mediaField">
+        <label>上传文件 <span id="mediaHint">（图片）</span></label>
+        <div class="dropzone" id="dropzone">
+          <input type="file" id="pubFile" accept="image/*,video/*" hidden />
+          <div class="dropzone-inner" id="dropzoneInner">
+            <div class="dz-icon">↑</div>
+            <div class="dz-text">拖拽文件到此处，或 <b>点击浏览</b></div>
+            <div class="dz-sub" id="dzSub">JPG、PNG、WEBP、GIF 或 MP4 · 最大 200 MB</div>
+          </div>
+          <div class="dz-preview" id="dzPreview" hidden></div>
+        </div>
+      </div>
+      <div class="field">
+        <label>描述</label>
+        <textarea id="pubDesc" rows="4" maxlength="1200" placeholder="说说你的灵感、提示词与创作过程……"></textarea>
+      </div>
+      <div class="field">
+        <label>标签</label>
+        <input type="text" id="pubTags" maxlength="160" placeholder="生成艺术，超现实，人像——用逗号分隔" />
+      </div>
+      <div class="form-foot">
+        <div class="form-note">发布即表示你确认此作品可由你分享。</div>
+        <button type="submit" class="btn btn-solid btn-lg" id="pubSubmit">发布作品 <span class="arrow">↗</span></button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ============ 登录 ============ -->
+<div class="modal" id="authModal" aria-hidden="true">
+  <div class="modal-backdrop" data-close></div>
+  <div class="auth-panel" role="dialog" aria-modal="true">
+    <button class="modal-close" data-close aria-label="关闭">✕</button>
+    <div class="auth-art" aria-hidden="true">
+      <div class="auth-art-mark">艺<span>·</span></div>
+      <div class="auth-art-caption">新艺境<br/>始于 2026</div>
+    </div>
+    <div class="auth-form">
+      <div class="kicker"><span class="num">✳</span> — 创作者身份</div>
+      <h2>欢迎来到<br/><em>艺境。</em></h2>
+      <p class="auth-intro">给自己取一个名字，即可发布作品、完善主页，在藏品中留下你的印记。</p>
+      <div id="otpStep1">
+        <div class="field">
+          <label>你的名字</label>
+          <input type="text" id="localName" maxlength="40" placeholder="例如：王导 / 你的昵称" />
+          <div class="field-err" id="otpEmailErr"></div>
+        </div>
+        <button class="btn btn-solid btn-block btn-lg" id="verifyCodeBtn">进入艺境 <span class="arrow">→</span></button>
+      </div>
+      <div class="auth-foot">这是 GitHub 静态版本，你的名字与作品保存在当前浏览器中。</div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 编辑资料 ============ -->
+<div class="modal" id="profileModal" aria-hidden="true">
+  <div class="modal-backdrop" data-close></div>
+  <div class="form-panel form-panel-sm" role="dialog" aria-modal="true">
+    <button class="modal-close" data-close aria-label="关闭">✕</button>
+    <div class="form-head">
+      <div class="kicker"><span class="num">✎</span> — 创作者</div>
+      <h2>编辑<em>资料</em></h2>
+    </div>
+    <form id="profileForm">
+      <div class="field"><label>显示名称</label><input type="text" id="pfName" maxlength="60" placeholder="你的名字" /></div>
+      <div class="field"><label>头衔</label><input type="text" id="pfHeadline" maxlength="100" placeholder="例如：生成艺术家 · 提示词工程师" /></div>
+      <div class="field"><label>简介</label><textarea id="pfBio" rows="3" maxlength="500" placeholder="用几句话介绍你和你的创作"></textarea></div>
+      <div class="field-row">
+        <div class="field"><label>所在地</label><input type="text" id="pfLocation" maxlength="60" placeholder="城市，国家" /></div>
+        <div class="field"><label>网站</label><input type="text" id="pfWebsite" maxlength="120" placeholder="https://…" /></div>
+      </div>
+      <div class="form-foot">
+        <div class="form-note">每位访客都可见。</div>
+        <button type="submit" class="btn btn-solid btn-lg">保存资料 <span class="arrow">↗</span></button>
+      </div>
+    </form>
+  </div>
+</div>
+<input type="file" id="avatarFile" accept="image/*" hidden />
+
+<script src="app.js"></script>
+</body>
+</html>
