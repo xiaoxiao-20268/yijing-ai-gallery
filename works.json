@@ -1,17 +1,5 @@
 [
   {
-    "id": 1796202652451,
-    "title": "仓库存储实测",
-    "description": "GitHub 仓库存储改造的端到端测试图。",
-    "category": "image",
-    "tags": "测试,仓库存储",
-    "owner_name": "王导",
-    "cover": "media/w1796202652451.jpg",
-    "likes": 0,
-    "created_at": "2026-12-02T09:10:52.451Z",
-    "cover_sha": "154c7adb996922234699adce3b8aee62128d624b"
-  },
-  {
     "id": 1,
     "title": "清醒绽放",
     "owner_name": "艺境策展",
