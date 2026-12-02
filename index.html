@@ -203,7 +203,7 @@
           <div class="dropzone-inner" id="dropzoneInner">
             <div class="dz-icon">↑</div>
             <div class="dz-text">拖拽文件到此处，或 <b>点击浏览</b></div>
-            <div class="dz-sub mono" id="dzSub">JPG / PNG / WEBP / GIF / MP4 · 最大 200 MB</div>
+            <div class="dz-sub mono" id="dzSub">JPG / PNG / WEBP ≤ 10 MB · MP4 ≤ 30 MB</div>
           </div>
           <div class="dz-preview" id="dzPreview" hidden></div>
         </div>
@@ -231,14 +231,18 @@
     <button class="modal-close" data-close aria-label="关闭">✕</button>
     <div class="auth-form">
       <h2>认领<em>现场</em><sup class="mono">✳</sup></h2>
-      <p class="auth-intro">这是 GitHub Pages 本地版：设置一个创作者名字，即可发布作品、完善资料。数据保存在你的浏览器里。</p>
+      <p class="auth-intro">作品直接提交进 GitHub 仓库（media/ 目录 + works.json 索引），容量达仓库级。填入 Token 即成为管理员，可上传与删除；Token 仅保存在本浏览器，绝不写进仓库代码。</p>
       <div class="field">
         <label for="localName">创作者名字 <span>*</span></label>
         <input type="text" id="localName" maxlength="40" placeholder="例如：王导" />
+      </div>
+      <div class="field">
+        <label for="ghTokenInput">GitHub Token <span>（管理员上传用）</span></label>
+        <input type="password" id="ghTokenInput" placeholder="ghp_… 仅保存在本浏览器" autocomplete="off" />
         <div class="field-err" id="otpEmailErr"></div>
       </div>
       <button class="btn-solid btn-block btn-big" id="verifyCodeBtn">认领现场 →</button>
-      <p class="auth-foot mono">// 你的作品，始终属于你。</p>
+      <p class="auth-foot mono">// 不填 Token = 访客模式，可浏览、可本机赞赏。</p>
     </div>
   </div>
 </div>
