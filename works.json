@@ -1,0 +1,90 @@
+[
+  {
+    "id": 1,
+    "title": "清醒绽放",
+    "owner_name": "艺境策展",
+    "description": "一场关于指数生长与柔光的实验。生成形态如光合记忆般层层展开。",
+    "category": "image",
+    "tags": "生成艺术,花卉,扩散",
+    "cover": "theme:nebula",
+    "likes": 128,
+    "created_at": "2026-11-20T10:00:00Z"
+  },
+  {
+    "id": 2,
+    "title": "静谧之间",
+    "owner_name": "艺境策展",
+    "description": "以晨雾的色调绘就极简地平线。一场关于克制的练习。",
+    "category": "image",
+    "tags": "风景,极简,超现实",
+    "cover": "theme:dune",
+    "likes": 96,
+    "created_at": "2026-11-18T10:00:00Z"
+  },
+  {
+    "id": 3,
+    "title": "柔软机械",
+    "owner_name": "艺境策展",
+    "description": "铬金属如织物般流动。一场关于有机与制造之间边界消弭的沉思。",
+    "category": "image",
+    "tags": "铬金属,抽象,形态",
+    "cover": "theme:orbit",
+    "likes": 211,
+    "created_at": "2026-11-15T10:00:00Z"
+  },
+  {
+    "id": 4,
+    "title": "信号花园",
+    "owner_name": "艺境策展",
+    "description": "递归的图案组织成一座鲜活的网格，每个单元都与邻居彼此呼应。",
+    "category": "image",
+    "tags": "图案,生成艺术,故障美学",
+    "cover": "theme:grid",
+    "likes": 74,
+    "created_at": "2026-11-12T10:00:00Z"
+  },
+  {
+    "id": 5,
+    "title": "余像 第七号",
+    "owner_name": "艺境策展",
+    "description": "光记得运动的形状。长曝光被译成纯粹的渐变。",
+    "category": "image",
+    "tags": "光,运动,抽象",
+    "cover": "theme:wave",
+    "likes": 163,
+    "created_at": "2026-11-10T10:00:00Z"
+  },
+  {
+    "id": 6,
+    "title": "关于合成梦境的札记",
+    "owner_name": "艺境策展",
+    "description": "机器并不想象。它只是重组我们已做过的梦，再以比记忆更陌生的模样交还。一篇关于生成时代作者身份的简短宣言。",
+    "category": "text",
+    "tags": "随笔,宣言,文字",
+    "cover": "theme:nebula",
+    "likes": 88,
+    "created_at": "2026-11-08T10:00:00Z"
+  },
+  {
+    "id": 7,
+    "title": "提示词即媒介",
+    "owner_name": "艺境策展",
+    "description": "提示词不是指令，而是一份乐谱。模型是乐队，图像则是永不重复的演出。",
+    "category": "text",
+    "tags": "随笔,理论,文字",
+    "cover": "theme:dune",
+    "likes": 132,
+    "created_at": "2026-11-05T10:00:00Z"
+  },
+  {
+    "id": 8,
+    "title": "色彩研究",
+    "owner_name": "艺境策展",
+    "description": "一场没有主体的色彩探究。六种色相在同一表面上彼此协商。",
+    "category": "image",
+    "tags": "色彩,渐变,研究",
+    "cover": "theme:aurora",
+    "likes": 105,
+    "created_at": "2026-11-01T10:00:00Z"
+  }
+]
