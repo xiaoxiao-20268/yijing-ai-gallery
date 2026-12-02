@@ -1,9 +1,20 @@
 /* ============================================================
-   艺境 — GitHub Pages 静态版
-   数据保存在浏览器 localStorage，功能与云端版一致
+   艺境 — GitHub Pages 静态版（仓库存储版）
+   作品直接提交进 GitHub 仓库：
+   - 文件 → media/ 目录（Contents API 单文件提交）
+   - 索引 → works.json（每次发布/删除后整包更新）
+   - GitHub Token 仅保存在「你的浏览器」localStorage，绝不写进仓库
+   - 访客无需 Token：正常浏览，赞赏记录在本机
    ============================================================ */
 (function () {
   'use strict';
+
+  var GH = {
+    owner: 'xiaoxiao-20268',
+    repo: 'yijing-ai-gallery',
+    branch: 'main'
+  };
+  var REPO_API = '/repos/' + GH.owner + '/' + GH.repo;
 
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
@@ -12,19 +23,20 @@
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
     });
   };
-  var KEY = { works: 'yijing_works_v1', profile: 'yijing_profile_v1', session: 'yijing_session_v1' };
+  var KEY = { session: 'yijing_session_v2', token: 'yijing_gh_token', liked: 'yijing_liked_ids_v2' };
   function lsGet(k, def) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : def; } catch (e) { return def; } }
   function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
 
+  /* works.json 拉取失败时的兜底种子 */
   var SEED = [
-    { id: 1, title: '清醒绽放', owner_name: '艺境策展', description: '一场关于指数生长与柔光的实验。生成形态如光合记忆般层层展开。', category: 'image', tags: '生成艺术,花卉,扩散', cover_data: 'theme:nebula', likes: 128, created_at: '2026-11-20T10:00:00Z' },
-    { id: 2, title: '静谧之间', owner_name: '艺境策展', description: '以晨雾的色调绘就极简地平线。一场关于克制的练习。', category: 'image', tags: '风景,极简,超现实', cover_data: 'theme:dune', likes: 96, created_at: '2026-11-18T10:00:00Z' },
-    { id: 3, title: '柔软机械', owner_name: '艺境策展', description: '铬金属如织物般流动。一场关于有机与制造之间边界消弭的沉思。', category: 'image', tags: '铬金属,抽象,形态', cover_data: 'theme:orbit', likes: 211, created_at: '2026-11-15T10:00:00Z' },
-    { id: 4, title: '信号花园', owner_name: '艺境策展', description: '递归的图案组织成一座鲜活的网格，每个单元都与邻居彼此呼应。', category: 'image', tags: '图案,生成艺术,故障美学', cover_data: 'theme:grid', likes: 74, created_at: '2026-11-12T10:00:00Z' },
-    { id: 5, title: '余像 第七号', owner_name: '艺境策展', description: '光记得运动的形状。长曝光被译成纯粹的渐变。', category: 'image', tags: '光,运动,抽象', cover_data: 'theme:wave', likes: 163, created_at: '2026-11-10T10:00:00Z' },
-    { id: 6, title: '关于合成梦境的札记', owner_name: '艺境策展', description: '机器并不想象。它只是重组我们已做过的梦，再以比记忆更陌生的模样交还。一篇关于生成时代作者身份的简短宣言。', category: 'text', tags: '随笔,宣言,文字', cover_data: 'theme:ink', likes: 88, created_at: '2026-11-08T10:00:00Z' },
-    { id: 7, title: '提示词即媒介', owner_name: '艺境策展', description: '提示词不是指令，而是一份乐谱。模型是乐队，图像则是永不重复的演出。', category: 'text', tags: '随笔,理论,文字', cover_data: 'theme:ink2', likes: 132, created_at: '2026-11-05T10:00:00Z' },
-    { id: 8, title: '色彩研究', owner_name: '艺境策展', description: '一场没有主体的色彩探究。六种色相在同一表面上彼此协商。', category: 'image', tags: '色彩,渐变,研究', cover_data: 'theme:aurora', likes: 105, created_at: '2026-11-01T10:00:00Z' }
+    { id: 1, title: '清醒绽放', owner_name: '艺境策展', description: '一场关于指数生长与柔光的实验。生成形态如光合记忆般层层展开。', category: 'image', tags: '生成艺术,花卉,扩散', cover: 'theme:nebula', likes: 128, created_at: '2026-11-20T10:00:00Z' },
+    { id: 2, title: '静谧之间', owner_name: '艺境策展', description: '以晨雾的色调绘就极简地平线。一场关于克制的练习。', category: 'image', tags: '风景,极简,超现实', cover: 'theme:dune', likes: 96, created_at: '2026-11-18T10:00:00Z' },
+    { id: 3, title: '柔软机械', owner_name: '艺境策展', description: '铬金属如织物般流动。一场关于有机与制造之间边界消弭的沉思。', category: 'image', tags: '铬金属,抽象,形态', cover: 'theme:orbit', likes: 211, created_at: '2026-11-15T10:00:00Z' },
+    { id: 4, title: '信号花园', owner_name: '艺境策展', description: '递归的图案组织成一座鲜活的网格，每个单元都与邻居彼此呼应。', category: 'image', tags: '图案,生成艺术,故障美学', cover: 'theme:grid', likes: 74, created_at: '2026-11-12T10:00:00Z' },
+    { id: 5, title: '余像 第七号', owner_name: '艺境策展', description: '光记得运动的形状。长曝光被译成纯粹的渐变。', category: 'image', tags: '光,运动,抽象', cover: 'theme:wave', likes: 163, created_at: '2026-11-10T10:00:00Z' },
+    { id: 6, title: '关于合成梦境的札记', owner_name: '艺境策展', description: '机器并不想象。它只是重组我们已做过的梦，再以比记忆更陌生的模样交还。一篇关于生成时代作者身份的简短宣言。', category: 'text', tags: '随笔,宣言,文字', cover: 'theme:nebula', likes: 88, created_at: '2026-11-08T10:00:00Z' },
+    { id: 7, title: '提示词即媒介', owner_name: '艺境策展', description: '提示词不是指令，而是一份乐谱。模型是乐队，图像则是永不重复的演出。', category: 'text', tags: '随笔,理论,文字', cover: 'theme:dune', likes: 132, created_at: '2026-11-05T10:00:00Z' },
+    { id: 8, title: '色彩研究', owner_name: '艺境策展', description: '一场没有主体的色彩探究。六种色相在同一表面上彼此协商。', category: 'image', tags: '色彩,渐变,研究', cover: 'theme:aurora', likes: 105, created_at: '2026-11-01T10:00:00Z' }
   ];
 
   var toastTimer;
@@ -33,9 +45,8 @@
     t.textContent = msg;
     t.className = 'toast show' + (isErr ? ' err' : '');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { t.className = 'toast'; }, 3600);
+    toastTimer = setTimeout(function () { t.className = 'toast'; }, 4200);
   }
-  function uid() { return Date.now() + '-' + Math.random().toString(36).slice(2, 8); }
   function fmtDate(s) {
     try { var d = new Date(s); return d.getFullYear() + '.' + String(d.getMonth() + 1).padStart(2, '0') + '.' + String(d.getDate()).padStart(2, '0'); }
     catch (e) { return ''; }
@@ -43,15 +54,101 @@
 
   var state = {
     session: lsGet(KEY.session, null),
-    profile: lsGet(KEY.profile, null),
-    works: lsGet(KEY.works, null) || SEED.slice(),
-    filter: 'all', sort: 'new', currentWork: null, publishCat: 'image', publishFile: null, publishCover: null
+    works: SEED.slice(),
+    filter: 'all', sort: 'new', currentWork: null,
+    publishCat: 'image', publishFile: null, publishCover: null
   };
-  if (!lsGet(KEY.works, null)) lsSet(KEY.works, state.works);
 
-  function saveWorks() { lsSet(KEY.works, state.works); }
-  function saveProfile() { lsSet(KEY.profile, state.profile); }
-  function saveSession() { lsSet(KEY.session, state.session); }
+  /* ============================================================
+     GitHub REST 封装
+     ============================================================ */
+  function ghToken() { return localStorage.getItem(KEY.token) || ''; }
+  function isOwner() { return !!(state.session && ghToken()); }
+
+  async function ghApi(path, opts) {
+    opts = opts || {};
+    var res = await fetch('https://api.github.com' + path, {
+      method: opts.method || 'GET',
+      headers: {
+        'Authorization': 'Bearer ' + ghToken(),
+        'Accept': 'application/vnd.github+json',
+        'Content-Type': 'application/json'
+      },
+      body: opts.body ? JSON.stringify(opts.body) : undefined
+    });
+    if (!res.ok) {
+      var msg = 'GitHub API ' + res.status;
+      try { var j = await res.json(); if (j.message) msg = j.message; } catch (e) {}
+      var err = new Error(msg);
+      err.status = res.status;
+      throw err;
+    }
+    return res.json();
+  }
+
+  /* 提交单个文件（base64）到仓库 */
+  async function commitFile(path, b64, message) {
+    var body = { message: message, content: b64, branch: GH.branch };
+    var res = await ghApi(REPO_API + '/contents/' + path, { method: 'PUT', body: body });
+    return { sha: res.content && res.content.sha, commit: res.commit && res.commit.sha };
+  }
+
+  /* 删除仓库文件 */
+  async function deleteFile(path, sha, message) {
+    try {
+      await ghApi(REPO_API + '/contents/' + path, {
+        method: 'DELETE',
+        body: { message: message, sha: sha, branch: GH.branch }
+      });
+    } catch (e) { /* 文件已不存在时忽略 */ }
+  }
+
+  /* 读取 works.json（带 sha，用于更新） */
+  async function getWorksJson() {
+    var j = await ghApi(REPO_API + '/contents/works.json?ref=' + GH.branch);
+    var bytes = Uint8Array.from(atob((j.content || '').replace(/\n/g, '')), function (c) { return c.charCodeAt(0); });
+    var txt = new TextDecoder('utf-8').decode(bytes);
+    var arr;
+    try { arr = JSON.parse(txt); } catch (e) { arr = []; }
+    return { sha: j.sha, list: Array.isArray(arr) ? arr : [] };
+  }
+
+  /* 整包更新 works.json（409 冲突时重拉一次再试） */
+  async function saveWorksJson(list, message) {
+    for (var attempt = 0; attempt < 2; attempt++) {
+      try {
+        var cur = await getWorksJson();
+        var body = { message: message, content: btoa(unescape(encodeURIComponent(JSON.stringify(list, null, 2)))), branch: GH.branch, sha: cur.sha };
+        var res = await ghApi(REPO_API + '/contents/works.json', { method: 'PUT', body: body });
+        return res;
+      } catch (e) {
+        if (e.status === 409 && attempt === 0) continue;
+        throw e;
+      }
+    }
+  }
+
+  function mediaUrl(entry, field) {
+    var v = entry[field];
+    return (v && v.indexOf('media/') === 0) ? (v + '?t=' + (entry.updated_at || entry.created_at || '')) : v;
+  }
+
+  /* ============================================================
+     数据加载 — works.json 为唯一真源
+     ============================================================ */
+  async function loadWorks() {
+    var data = null;
+    try {
+      var res = await fetch('works.json?t=' + Date.now(), { cache: 'no-store' });
+      if (res.ok) data = await res.json();
+    } catch (e) { /* 本地 file:// 预览时走 SEED */ }
+    state.works = (Array.isArray(data) && data.length) ? data : SEED.slice();
+    renderStats(); renderWorks();
+  }
+
+  function likedSet() { return lsGet(KEY.liked, {}); }
+  function isLiked(id) { return !!likedSet()[String(id)]; }
+  function displayLikes(w) { return (Number(w.likes) || 0) + (isLiked(w.id) ? 1 : 0); }
 
   /* ---------- 用户 ---------- */
   function renderUser() {
@@ -59,14 +156,14 @@
     var chip = $('#userChip'), signBtn = $('#signInBtn');
     if (s && s.name) {
       chip.hidden = false; if (signBtn) signBtn.style.display = 'none';
-      $('#navName').textContent = s.name;
+      $('#navName').textContent = s.name + (isOwner() ? ' ·管理员' : '');
       $('#editProfileBtn').textContent = '编辑资料';
     } else {
       chip.hidden = true; if (signBtn) signBtn.style.display = '';
     }
   }
 
-  /* ---------- 作品 ---------- */
+  /* ---------- 统计 ---------- */
   function renderStats() {
     var w = state.works;
     $('#statWorks').textContent = String(w.length).padStart(2, '0');
@@ -78,10 +175,14 @@
 
   var GC_THEMES = ['nebula', 'dune', 'orbit', 'grid', 'wave', 'aurora'];
   function coverMarkup(w, detailMode) {
-    if (w.cover_data && /^data:image/.test(w.cover_data)) {
-      return '<img src="' + esc(w.cover_data) + '" alt="' + esc(w.title) + '" loading="lazy" />';
+    var coverUrl = mediaUrl(w, 'cover');
+    if (coverUrl && /^(media\/|\.\?\/|https?:)/.test(coverUrl) && coverUrl.indexOf('theme:') !== 0) {
+      return '<img src="' + esc(coverUrl) + '" alt="' + esc(w.title) + '" loading="lazy" />';
     }
-    var theme = (w.cover_data || 'theme:nebula').replace('theme:', '');
+    if (/^data:image/.test(coverUrl || '')) {
+      return '<img src="' + esc(coverUrl) + '" alt="' + esc(w.title) + '" loading="lazy" />';
+    }
+    var theme = (w.cover || 'theme:nebula').replace('theme:', '');
     var safe = GC_THEMES.indexOf(theme) >= 0 ? theme : 'nebula';
     var label = String(w.tags || '生成艺术').split(',')[0].trim().toUpperCase().slice(0, 22);
     return '<div class="gen-cover gc-' + safe + (detailMode ? ' detail-cover' : '') + '"><span>' + esc(label) + '</span></div>';
@@ -89,12 +190,13 @@
 
   function filteredWorks() {
     var arr = state.works.filter(function (w) { return state.filter === 'all' ? true : w.category === state.filter; });
-    if (state.sort === 'likes') arr.sort(function (a, b) { return (b.likes || 0) - (a.likes || 0); });
+    if (state.sort === 'likes') arr.sort(function (a, b) { return displayLikes(b) - displayLikes(a); });
     else if (state.sort === 'title') arr.sort(function (a, b) { return String(a.title).localeCompare(String(b.title)); });
     else arr.sort(function (a, b) { return new Date(b.created_at) - new Date(a.created_at); });
     return arr;
   }
 
+  /* ---------- 渲染层（粗野主义，与云端版一致） ---------- */
   function renderWorks() {
     var grid = $('#worksGrid');
     var arr = filteredWorks();
@@ -112,7 +214,7 @@
           '<p class="q">' + esc(q) + (q.length >= 120 ? '…' : '') + '</p>' +
           '<div class="work-meta mono">' + esc(author) + ' — 文字作品</div></div>' +
           '<div class="work-info"><h3>' + esc(w.title) + '</h3>' +
-          '<div class="work-meta mono">' + esc(author) + ' · ♥ ' + (w.likes || 0) + '</div>' +
+          '<div class="work-meta mono">' + esc(author) + ' · ♥ ' + displayLikes(w) + '</div>' +
           (tags.length ? '<div class="work-tags mono">' + tags.map(function (t) { return '#' + esc(t); }).join('  ') + '</div>' : '') +
           '</div></article>';
       }
@@ -120,19 +222,19 @@
       var media = '<div class="work-media"><span class="work-num">' + num +
         (w.category === 'video' ? ' / ▶' : '') + '</span>' +
         coverMarkup(w) +
-        (w.category === 'video' && w.cover_data && /^data:image/.test(w.cover_data) ? '<span class="play-mark">▶</span>' : '') +
+        (w.category === 'video' ? '<span class="play-mark">▶</span>' : '') +
         '</div>';
       return '<article class="work' + (w.category === 'video' ? ' play' : '') + '" data-id="' + w.id + '">' + media +
         '<div class="work-info"><h3>' + esc(w.title) + '</h3>' +
         '<div class="work-meta mono">' + esc(author) + ' · ' +
-        (w.category === 'video' ? '影像' : '图像') + ' · ♥ ' + (w.likes || 0) + '</div>' +
+        (w.category === 'video' ? '影像' : '图像') + ' · ♥ ' + displayLikes(w) + '</div>' +
         (desc ? '<p class="work-desc">' + esc(desc) + (desc.length >= 90 ? '…' : '') + '</p>' : '') +
         (tags.length ? '<div class="work-tags mono">' + tags.map(function (t) { return '#' + esc(t); }).join('  ') + '</div>' : '') +
         '</div></article>';
     }).join('');
     $$('.work', grid).forEach(function (card) {
       card.addEventListener('click', function () {
-        var w = state.works.filter(function (x) { return x.id === Number(card.dataset.id); })[0];
+        var w = state.works.filter(function (x) { return String(x.id) === String(card.dataset.id); })[0];
         if (w) openDetail(w);
       });
     });
@@ -165,7 +267,7 @@
         var open = item.classList.toggle('open');
         tg.textContent = open ? '−' : '+';
         body.style.maxHeight = open ? (body.scrollHeight + 'px') : '0';
-        var w = state.works.filter(function (x) { return x.id === Number(item.dataset.id); })[0];
+        var w = state.works.filter(function (x) { return String(x.id) === String(item.dataset.id); })[0];
         if (w) state.currentWork = w;
       });
     });
@@ -175,66 +277,80 @@
   function openDetail(w) {
     state.currentWork = w;
     var media = $('#detailMedia');
+    var coverUrl = mediaUrl(w, 'cover');
     if (w.category === 'text') {
       media.innerHTML = '<div style="align-self:stretch;display:flex;flex-direction:column;justify-content:center;padding:clamp(30px,4.5vw,64px);color:var(--bg)">' +
         '<div style="font-family:var(--display);font-size:58px;line-height:.5;color:var(--accent);margin-bottom:22px">“</div>' +
         '<div style="font-size:clamp(17px,2vw,26px);line-height:1.75;white-space:pre-wrap">' + esc(w.description || '') + '</div></div>';
-    } else if (w.cover_data && /^data:image/.test(w.cover_data)) {
-      media.innerHTML = '<img src="' + esc(w.cover_data) + '" alt="' + esc(w.title) + '" />';
-      if (w.category === 'video' && w.videoData) {
-        var vb = document.createElement('button');
-        vb.className = 'btn btn-solid'; vb.textContent = '▶ 播放视频'; vb.style.margin = '16px';
-        vb.style.fontWeight = '700'; vb.style.border = 'var(--line)'; vb.style.padding = '10px 18px';
-        vb.style.color = 'var(--ink)'; vb.style.background = 'var(--accent)'; vb.style.cursor = 'pointer';
-        vb.addEventListener('click', function () {
-          $('#detailMedia').innerHTML = '<video src="' + esc(w.videoData) + '" controls autoplay playsinline></video>';
-        });
-        media.appendChild(vb);
-      }
+    } else if (w.media && w.category === 'video') {
+      media.innerHTML = '<img src="' + esc(coverUrl) + '" alt="' + esc(w.title) + '" />';
+      var vb = document.createElement('button');
+      vb.className = 'btn btn-solid'; vb.textContent = '▶ 播放视频'; vb.style.margin = '16px';
+      vb.style.fontWeight = '700'; vb.style.border = 'var(--line)'; vb.style.padding = '10px 18px';
+      vb.style.color = 'var(--ink)'; vb.style.background = 'var(--accent)'; vb.style.cursor = 'pointer';
+      vb.addEventListener('click', function () {
+        media.innerHTML = '<video src="' + esc(mediaUrl(w, 'media')) + '" controls autoplay playsinline></video>';
+      });
+      media.appendChild(vb);
+    } else if (coverUrl && coverUrl.indexOf('theme:') !== 0) {
+      media.innerHTML = '<img src="' + esc(coverUrl) + '" alt="' + esc(w.title) + '" />';
     } else {
       media.innerHTML = coverMarkup(w, true).replace('class="gen-cover ', 'class="detail-cover gen-cover ');
     }
     var catLabel = w.category === 'image' ? '图像' : w.category === 'video' ? '影像' : '文字';
     $('#detailCat').textContent = (catLabel || '图像').toUpperCase();
     $('#detailTitle').textContent = w.title;
-    $('#detailMeta').textContent = '作者 ' + (w.owner_name || '艺境策展') + ' · ' + (catLabel || '图像') + ' · ' + (w.likes || 0) + ' 次赞赏';
+    $('#detailMeta').textContent = '作者 ' + (w.owner_name || '艺境策展') + ' · ' + (catLabel || '图像') + ' · ' + displayLikes(w) + ' 次赞赏';
     $('#detailDesc').textContent = w.description || '暂无描述。';
     var tags = String(w.tags || '').split(',').map(function (t) { return t.trim(); }).filter(Boolean);
     $('#detailTags').innerHTML = tags.map(function (t) { return '<span class="tag">' + esc(t) + '</span>'; }).join('');
     $('#detailDate').textContent = fmtDate(w.created_at);
-    $('#likeCount').textContent = w.likes || 0;
-    var liked = localStorage.getItem('yijing_liked_' + w.id);
-    $('#likeBtn').classList.toggle('liked', !!liked);
-    var isMine = state.session && w.owner_name === state.session.name;
-    $('#deleteBtn').hidden = !isMine;
+    $('#likeCount').textContent = displayLikes(w);
+    $('#likeBtn').classList.toggle('liked', isLiked(w.id));
+    var canDelete = isOwner() && w.owner_name === state.session.name;
+    $('#deleteBtn').hidden = !canDelete;
     openModal('#detailModal');
   }
 
+  /* ---------- 赞赏（访客本机生效） ---------- */
   $('#likeBtn').addEventListener('click', function () {
     var w = state.currentWork; if (!w) return;
-    var key = 'yijing_liked_' + w.id;
-    if (localStorage.getItem(key)) { toast('你已经赞赏过这件作品了。'); return; }
+    if (isLiked(w.id)) { toast('你已经赞赏过这件作品了。'); return; }
     if (!state.session) { toast('请先设置创作者名字。', true); openModal('#authModal'); return; }
-    w.likes = (Number(w.likes) || 0) + 1;
-    saveWorks();
-    localStorage.setItem(key, '1');
-    $('#likeCount').textContent = w.likes;
+    var liked = likedSet(); liked[String(w.id)] = 1; lsSet(KEY.liked, liked);
+    $('#likeCount').textContent = displayLikes(w);
     this.classList.add('liked');
     renderStats(); renderWorks();
-    toast('感谢你的赞赏。');
+    toast('感谢你的赞赏（记录在本机）。');
   });
 
-  $('#deleteBtn').addEventListener('click', function () {
+  /* ---------- 删除（管理员：文件 + 索引一并进仓库） ---------- */
+  $('#deleteBtn').addEventListener('click', async function () {
     var w = state.currentWork; if (!w) return;
-    if (!confirm('确定删除《' + w.title + '》吗？此操作不可撤销。')) return;
-    state.works = state.works.filter(function (x) { return x.id !== w.id; });
-    saveWorks(); closeModal('#detailModal'); renderWorks(); renderStats();
-    toast('作品已删除。');
+    if (!isOwner()) { toast('需要管理员 Token 才能删除。', true); return; }
+    if (!confirm('确定删除《' + w.title + '》吗？将从 GitHub 仓库中移除。')) return;
+    var btn = this; btn.disabled = true; btn.textContent = '删除中…';
+    try {
+      if (w.media && w.media.indexOf('media/') === 0) await deleteFile(w.media, w.media_sha, 'delete: ' + w.title);
+      var coverUrl = (w.cover || '');
+      if (w.cover_sha && coverUrl.indexOf('media/') === 0) await deleteFile(coverUrl, w.cover_sha, 'delete cover: ' + w.title);
+      var cur = await getWorksJson();
+      var list = cur.list.filter(function (x) { return String(x.id) !== String(w.id); });
+      await saveWorksJson(list, 'delete work: ' + w.title);
+      closeModal('#detailModal');
+      await loadWorks();
+      toast('作品已从仓库删除。');
+    } catch (e) {
+      toast('删除失败：' + e.message, true);
+    } finally { btn.disabled = false; btn.textContent = '删除这件作品'; }
   });
 
-  /* ---------- 发布 ---------- */
+  /* ============================================================
+     发布（管理员：文件提交进仓库）
+     ============================================================ */
   function openPublish() {
     if (!state.session) { toast('请先设置创作者名字。', true); openModal('#authModal'); return; }
+    if (!ghToken()) { toast('上传需要 GitHub Token（登录时填入）。', true); openModal('#authModal'); return; }
     resetPublishForm(); openModal('#publishModal');
   }
   function resetPublishForm() {
@@ -242,15 +358,15 @@
     $('#pubFile').value = ''; state.publishFile = null; state.publishCover = null;
     setPublishCat('image');
     $('#dzPreview').hidden = true; $('#dropzoneInner').hidden = false;
-    $('#dzSub').textContent = 'JPG、PNG、WEBP、GIF 或 MP4 · 最大 200 MB';
+    $('#dzSub').textContent = 'JPG / PNG / WEBP ≤ 10 MB · MP4 ≤ 30 MB';
   }
   function setPublishCat(cat) {
     state.publishCat = cat;
     $$('.cat-opt').forEach(function (b) { b.classList.toggle('active', b.dataset.cat === cat); });
     var hint = $('#mediaHint'), sub = $('#dzSub');
     if (cat === 'text') { hint.textContent = '（可选——无需文件）'; sub.textContent = '文字作品会自动排版，文件可选。'; $('#pubFile').accept = 'image/*'; }
-    else if (cat === 'video') { hint.textContent = '（视频）'; sub.textContent = '上传 MP4、MOV 或 WEBM · 最大 100 MB'; $('#pubFile').accept = 'video/*'; }
-    else { hint.textContent = '（图片）'; sub.textContent = 'JPG、PNG、WEBP 或 GIF · 最大 100 MB'; $('#pubFile').accept = 'image/*'; }
+    else if (cat === 'video') { hint.textContent = '（视频 ≤ 30 MB）'; sub.textContent = '上传 MP4 / MOV / WEBM · 最大 30 MB'; $('#pubFile').accept = 'video/*'; }
+    else { hint.textContent = '（图像 ≤ 10 MB）'; sub.textContent = 'JPG、PNG、WEBP 或 GIF · 最大 10 MB'; $('#pubFile').accept = 'image/*'; }
   }
   $$('.cat-opt').forEach(function (b) { b.addEventListener('click', function () { setPublishCat(b.dataset.cat); }); });
 
@@ -270,8 +386,8 @@
     var prev = $('#dzPreview'); prev.innerHTML = '';
     if (isVideo) {
       var v = document.createElement('video'); v.src = URL.createObjectURL(file); v.controls = true; prev.appendChild(v);
-      state.publishCover = 'theme:aurora';
-      // 提取首帧作封面
+      state.publishCover = null;
+      /* 抽帧作封面 */
       try {
         var vc = document.createElement('video'); vc.preload = 'metadata'; vc.muted = true; vc.playsInline = true;
         var u = URL.createObjectURL(file);
@@ -282,7 +398,7 @@
             var s = Math.min(1, 1000 / vc.videoWidth);
             c.width = Math.round(vc.videoWidth * s); c.height = Math.round(vc.videoHeight * s);
             c.getContext('2d').drawImage(vc, 0, 0, c.width, c.height);
-            state.publishCover = c.toDataURL('image/jpeg', 0.7);
+            state.publishCover = c.toDataURL('image/jpeg', 0.72);
           } catch (e) {}
         };
         vc.src = u;
@@ -299,6 +415,7 @@
     prev.appendChild(bar); prev.hidden = false; $('#dropzoneInner').hidden = true;
   }
 
+  /* ---------- 压缩工具 ---------- */
   function fileToDataUrl(file, maxDim, quality) {
     return new Promise(function (resolve, reject) {
       var reader = new FileReader();
@@ -318,53 +435,92 @@
       reader.readAsDataURL(file);
     });
   }
-  function fileToBase64(file) {
-    return new Promise(function (resolve, reject) {
-      var r = new FileReader(); r.onload = function () { resolve(r.result); }; r.onerror = reject; r.readAsDataURL(file);
-    });
+  /* 逐级压缩到 700KB 以内（仓库友好） */
+  async function compressImage(file) {
+    var steps = [[1400, 0.8], [1100, 0.75], [850, 0.7], [640, 0.65]];
+    var last = '';
+    for (var i = 0; i < steps.length; i++) {
+      last = await fileToDataUrl(file, steps[i][0], steps[i][1]);
+      if (last.length < 950000) return last;
+    }
+    return last;
   }
+  function dataUrlB64(dataUrl) { return dataUrl.split(',')[1]; }
 
   $('#publishForm').addEventListener('submit', async function (e) {
     e.preventDefault();
-    if (!state.session) { toast('请先设置创作者名字。', true); return; }
+    if (!isOwner()) { toast('需要 GitHub Token 才能上传。', true); openModal('#authModal'); return; }
     var title = $('#pubTitle').value.trim();
     if (!title) { toast('请输入作品标题。', true); return; }
     var cat = state.publishCat, file = state.publishFile;
     if (cat !== 'text' && !file) { toast('请选择要上传的文件。', true); return; }
-    var btn = $('#pubSubmit'); btn.disabled = true; var orig = btn.innerHTML; btn.textContent = '发布中…';
+    if (cat === 'image' && file && file.size > 10 * 1048576) { toast('图片超过 10 MB。', true); return; }
+    if (cat === 'video' && file && file.size > 30 * 1048576) { toast('视频超过 30 MB（GitHub 单次提交限制）。', true); return; }
+
+    var btn = $('#pubSubmit'); btn.disabled = true; var orig = btn.innerHTML;
     try {
-      var coverData = null, videoData = null;
-      if (file) {
-        if (/^video\//.test(file.type)) {
-          if (file.size > 100 * 1048576) { toast('视频文件超过 100 MB，本地版无法保存。', true); btn.disabled = false; btn.innerHTML = orig; return; }
-          videoData = await fileToBase64(file);
-          coverData = state.publishCover || 'theme:aurora';
-        } else {
-          coverData = await fileToDataUrl(file, 1200, 0.75);
-        }
-      } else {
-        coverData = 'theme:' + GC_THEMES[Math.floor(Math.random() * GC_THEMES.length)];
-      }
-      var w = {
+      var entry = {
         id: Date.now(), title: title,
         description: $('#pubDesc').value.trim() || '',
         category: cat, tags: $('#pubTags').value.trim() || '',
-        status: 'published', owner_name: state.session.name,
-        cover_data: coverData, videoData: videoData,
+        owner_name: state.session.name,
+        cover: 'theme:' + GC_THEMES[Math.floor(Math.random() * GC_THEMES.length)],
         likes: 0, created_at: new Date().toISOString()
       };
-      state.works.unshift(w); saveWorks();
-      closeModal('#publishModal'); renderWorks(); renderStats();
-      toast('你的作品已在艺境发布。');
+
+      if (cat === 'image' && file) {
+        btn.textContent = '压缩中…';
+        var dataUrl = await compressImage(file);
+        var name = 'media/w' + entry.id + '.jpg';
+        btn.textContent = '提交封面到 GitHub…';
+        var r1 = await commitFile(name, dataUrlB64(dataUrl), 'work: ' + title);
+        entry.cover = name; entry.cover_sha = r1.sha;
+      } else if (cat === 'video' && file) {
+        btn.textContent = '读取视频…';
+        var vb64 = dataUrlB64(await new Promise(function (resolve, reject) {
+          var r = new FileReader(); r.onload = function () { resolve(r.result); }; r.onerror = reject; r.readAsDataURL(file);
+        }));
+        var ext = (file.name.split('.').pop() || 'mp4').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 5) || 'mp4';
+        var vname = 'media/w' + entry.id + '.' + ext;
+        btn.textContent = '提交视频到 GitHub（大文件需等待）…';
+        var r2 = await commitFile(vname, vb64, 'work video: ' + title);
+        entry.media = vname; entry.media_sha = r2.sha;
+        if (state.publishCover && /^data:image/.test(state.publishCover)) {
+          btn.textContent = '提交视频封面…';
+          var pname = 'media/w' + entry.id + 'p.jpg';
+          var r3 = await commitFile(pname, dataUrlB64(state.publishCover), 'video cover: ' + title);
+          entry.cover = pname; entry.cover_sha = r3.sha;
+        }
+      } else if (file) {
+        /* 文字类附图 */
+        btn.textContent = '压缩中…';
+        var du = await compressImage(file);
+        var n2 = 'media/w' + entry.id + '.jpg';
+        btn.textContent = '提交附图…';
+        var r4 = await commitFile(n2, dataUrlB64(du), 'work attach: ' + title);
+        entry.cover = n2; entry.cover_sha = r4.sha;
+      }
+
+      btn.textContent = '更新作品索引…';
+      var cur = await getWorksJson();
+      cur.list.unshift(entry);
+      await saveWorksJson(cur.list, 'publish: ' + title);
+
+      closeModal('#publishModal');
+      state.works.unshift(entry);
+      renderStats(); renderWorks();
+      toast('已提交到 GitHub 仓库，约 1 分钟后全网可见。');
       setTimeout(function () { $('#works').scrollIntoView({ behavior: 'smooth' }); }, 300);
     } catch (err) {
       toast('发布失败：' + (err && err.message ? err.message : '未知错误'), true);
     } finally { btn.disabled = false; btn.innerHTML = orig; }
   });
 
-  /* ---------- 资料 ---------- */
+  /* ============================================================
+     资料（本机保存）
+     ============================================================ */
   function renderProfile() {
-    var p = state.profile, s = state.session;
+    var p = lsGet('yijing_profile_v2', null), s = state.session;
     $('#profileName').textContent = (p && p.display_name) || (s && s.name) || '匿名策展人';
     $('#profileHeadline').textContent = (p && p.headline) || (s ? '艺境创作者' : '设置名字，在艺境占有一席之地。');
     $('#profileBio').textContent = (p && p.bio) || '你的故事、你的主张、你的收藏——都在这里。';
@@ -380,7 +536,7 @@
   }
   function openProfile() {
     if (!state.session) { toast('请先设置创作者名字。', true); openModal('#authModal'); return; }
-    var p = state.profile || {};
+    var p = lsGet('yijing_profile_v2', null) || {};
     $('#pfName').value = p.display_name || state.session.name || '';
     $('#pfHeadline').value = p.headline || ''; $('#pfBio').value = p.bio || '';
     $('#pfLocation').value = p.location || ''; $('#pfWebsite').value = p.website || '';
@@ -388,38 +544,59 @@
   }
   $('#profileForm').addEventListener('submit', function (e) {
     e.preventDefault();
-    state.profile = {
+    lsSet('yijing_profile_v2', {
       display_name: $('#pfName').value.trim() || null,
       headline: $('#pfHeadline').value.trim() || null,
       bio: $('#pfBio').value.trim() || null,
       location: $('#pfLocation').value.trim() || null,
       website: $('#pfWebsite').value.trim() || null,
-      avatar_data: state.profile && state.profile.avatar_data
-    };
-    saveProfile(); renderProfile(); renderUser(); closeModal('#profileModal'); toast('资料已保存。');
+      avatar_data: (lsGet('yijing_profile_v2', null) || {}).avatar_data
+    });
+    renderProfile(); renderUser(); closeModal('#profileModal'); toast('资料已保存。');
   });
   $('#avatarEdit').addEventListener('click', function () { $('#avatarFile').click(); });
   $('#avatarFile').addEventListener('change', async function () {
     var f = this.files[0]; if (!f) return;
     try {
       var dataUrl = await fileToDataUrl(f, 320, 0.8);
-      state.profile = state.profile || {}; state.profile.avatar_data = dataUrl;
-      saveProfile(); renderProfile(); renderUser(); toast('头像已更新。');
+      var p = lsGet('yijing_profile_v2', null) || {}; p.avatar_data = dataUrl;
+      lsSet('yijing_profile_v2', p);
+      renderProfile(); toast('头像已更新。');
     } catch (err) { toast('无法更新头像。', true); }
   });
 
-  /* ---------- 登录（本地昵称） ---------- */
-  $('#verifyCodeBtn').addEventListener('click', function () {
+  /* ============================================================
+     认领现场（名字 + 可选 GitHub Token）
+     ============================================================ */
+  $('#verifyCodeBtn').addEventListener('click', async function () {
     var name = $('#localName').value.trim();
-    if (!name) { $('#otpEmailErr').textContent = '请输入你的名字。'; return; }
-    $('#otpEmailErr').textContent = '';
-    state.session = { name: name };
-    saveSession();
-    closeModal('#authModal'); renderUser(); renderProfile();
-    toast('欢迎来到艺境，' + name + '。');
+    var tok = $('#ghTokenInput').value.trim();
+    var errEl = $('#otpEmailErr');
+    errEl.textContent = '';
+    if (!name) { errEl.textContent = '请输入你的名字。'; return; }
+    var btn = this; btn.disabled = true; btn.textContent = '验证中…';
+    try {
+      if (tok) {
+        localStorage.setItem(KEY.token, tok);
+        var me = await ghApi('/user');
+        var repo = await ghApi(REPO_API);
+        if (!(repo.permissions && repo.permissions.push)) throw new Error('该 Token 对仓库无推送权限');
+        state.session = { name: name, login: me.login };
+        toast('管理员验证通过：' + me.login);
+      } else {
+        localStorage.removeItem(KEY.token);
+        state.session = { name: name };
+        toast('欢迎来到艺境，' + name + '。');
+      }
+      lsSet(KEY.session, state.session);
+      closeModal('#authModal'); renderUser(); renderProfile();
+    } catch (e) {
+      localStorage.removeItem(KEY.token);
+      errEl.textContent = 'Token 验证失败：' + e.message;
+    } finally { btn.disabled = false; btn.textContent = '认领现场 →'; }
   });
   $('#signOutBtn').addEventListener('click', function () {
-    state.session = null; saveSession(); renderUser(); renderProfile(); toast('已退出登录。');
+    state.session = null; lsSet(KEY.session, null); renderUser(); renderProfile(); toast('已退出登录（Token 仍保存在本机）。');
   });
 
   /* ---------- 弹窗 ---------- */
@@ -445,7 +622,6 @@
   var nav = $('#nav');
   window.addEventListener('scroll', function () { nav.classList.toggle('scrolled', window.scrollY > 30); }, { passive: true });
 
-  /* 轻视差（尊重 reduced-motion） */
   var reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (!reducedMotion) {
     var heroTitle = $('.hero-title');
@@ -476,6 +652,7 @@
 
   /* ---------- 启动 ---------- */
   renderUser(); renderProfile(); renderStats(); renderWorks();
+  loadWorks();
   var loader = $('#loader');
   if (loader) loader.classList.add('done');
 })();
