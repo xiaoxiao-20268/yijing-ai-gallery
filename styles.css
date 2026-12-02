@@ -105,7 +105,7 @@ button{cursor:pointer;background:none;border:none}
 /* ---------- MARQUEE ---------- */
 .marquee{border-top:1px solid var(--line);border-bottom:1px solid var(--line);overflow:hidden;background:var(--bg-2)}
 .marquee-track{display:flex;width:max-content;animation:marq 34s linear infinite}
-.marquee-track span{font-family:var(--display);font-size:12px;letter-spacing:.3em;padding:17px 0;white-space:nowrap;color:var(--paper-dim)}
+.marquee-track span{font-family:var(--display);font-size:15px;letter-spacing:.2em;padding:17px 0;white-space:nowrap;color:var(--paper-dim)}
 .marquee-track b{color:var(--accent);margin:0 26px;font-weight:400}
 @keyframes marq{to{transform:translateX(-50%)}}
 
@@ -116,17 +116,17 @@ button{cursor:pointer;background:none;border:none}
 .kicker .num{color:var(--accent)}
 .section-title{font-family:var(--serif);font-weight:500;font-size:clamp(36px,4.6vw,66px);line-height:1.15;letter-spacing:.01em}
 .section-title em{font-style:italic;color:var(--paper-dim)}
-.section-desc{max-width:390px;color:var(--paper-dim);font-size:14px;line-height:1.8;font-weight:300;padding-bottom:6px}
+.section-desc{max-width:430px;color:var(--paper-dim);font-size:16px;line-height:1.8;font-weight:300;padding-bottom:6px}
 
 /* ---------- FILTERS ---------- */
 .filters{display:flex;align-items:center;gap:8px;margin-bottom:40px;flex-wrap:wrap}
-.filter{font-family:var(--display);font-size:12px;letter-spacing:.04em;color:var(--paper-dim);padding:9px 17px;border:1px solid var(--line);border-radius:40px;transition:all .3s var(--ease)}
+.filter{font-family:var(--display);font-size:14px;letter-spacing:.04em;color:var(--paper-dim);padding:10px 19px;border:1px solid var(--line);border-radius:40px;transition:all .3s var(--ease)}
 .filter:hover{border-color:var(--paper-dim);color:var(--paper)}
 .filter.active{background:var(--paper);color:#111;border-color:var(--paper)}
-.filter sup{font-size:9px;opacity:.55;margin-left:5px}
+.filter sup{font-size:10px;opacity:.55;margin-left:5px}
 .filter-spacer{flex:1}
-.sort-wrap{display:flex;align-items:center;gap:10px;font-family:var(--display);font-size:10px;letter-spacing:.22em;color:var(--paper-faint)}
-.sort-wrap select{background:transparent;border:none;border-bottom:1px solid var(--line);padding:6px 20px 6px 2px;color:var(--paper);font-size:12px;letter-spacing:0;cursor:pointer;outline:none}
+.sort-wrap{display:flex;align-items:center;gap:10px;font-family:var(--display);font-size:12px;letter-spacing:.14em;color:var(--paper-faint)}
+.sort-wrap select{background:transparent;border:none;border-bottom:1px solid var(--line);padding:6px 20px 6px 2px;color:var(--paper);font-size:14px;letter-spacing:0;cursor:pointer;outline:none}
 .sort-wrap select option{background:var(--bg-2)}
 
 /* ---------- WORKS GRID (editorial masonry via columns) ---------- */
